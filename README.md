@@ -48,11 +48,9 @@ The extension will be available through the Firefox Add-ons store once published
    [auth-ui](https://github.com/dbohry/auth-ui) app) in a popup window via
    `browser.identity.launchWebAuthFlow`. After you sign in there, the JWT is
    handed back to the extension; your password never passes through it.
+   The token is refreshed automatically via `https://auth.lhamacorp.com`.
 
-2. **Authentication API URL**: Used to refresh the token before it expires
-   - Default: `https://auth.lhamacorp.com`
-
-3. **Proxy Configuration**:
+2. **Proxy Configuration**:
    - Proxy Host: SOCKS5 server hostname (default: `localhost`)
    - Proxy Port: SOCKS5 server port (default: `1080`)
 

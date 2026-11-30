@@ -1,26 +1,14 @@
-let currentSettings = null;
 let currentStatus = null;
 
 document.addEventListener('DOMContentLoaded', async () => {
   setupEventListeners();
   setupTheme();
-  await loadSettings();
   await refreshStatus();
 });
 
 function setupEventListeners() {
-  const formElements = ['auth-server-url'];
-
-  formElements.forEach(id => {
-    const element = document.getElementById(id);
-    if (element) {
-      element.addEventListener('input', markUnsaved);
-      element.addEventListener('change', markUnsaved);
-    }
-  });
-
   document.getElementById('login-btn').addEventListener('click', handleLogin);
-  document.getElementById('save-btn').addEventListener('click', handleSave);
+  document.getElementById('logout-btn').addEventListener('click', handleLogout);
   document.getElementById('test-connection-btn').addEventListener('click', handleTestConnection);
   document.getElementById('disconnect-proxy-btn').addEventListener('click', handleDisconnectProxy);
   document.getElementById('clear-data-btn').addEventListener('click', handleClearData);
@@ -35,28 +23,6 @@ function setupEventListeners() {
     e.preventDefault();
     showMessage('This extension stores data locally in your browser only.', 'info');
   });
-}
-
-async function loadSettings() {
-  try {
-    const defaults = { authServerUrl: 'https://auth.lhamacorp.com' };
-    const result = await browser.storage.local.get(Object.keys(defaults));
-    currentSettings = { ...defaults, ...result };
-    populateForm(currentSettings);
-  } catch (error) {
-    console.error('Options: Failed to load settings:', error);
-    showMessage('Failed to load settings', 'error');
-  }
-}
-
-function populateForm(settings) {
-  const urlField = document.getElementById('auth-server-url');
-  if (urlField) urlField.value = settings.authServerUrl || '';
-}
-
-function getFormValues() {
-  const authServerUrl = document.getElementById('auth-server-url').value.trim();
-  return { authServerUrl };
 }
 
 async function handleLogin() {
@@ -79,59 +45,21 @@ async function handleLogin() {
   }
 }
 
-function markUnsaved() {
-  const saveBtn = document.getElementById('save-btn');
-  if (!saveBtn.classList.contains('unsaved')) {
-    saveBtn.classList.add('unsaved');
-    saveBtn.textContent = 'Save Settings *';
-  }
-}
-
-function markSaved() {
-  const saveBtn = document.getElementById('save-btn');
-  saveBtn.classList.remove('unsaved');
-  saveBtn.textContent = 'Save Settings';
-}
-
-async function handleSave() {
+async function handleLogout() {
   showLoading(true);
 
   try {
-    const settings = getFormValues();
-
-    const validation = validateSettings(settings);
-    if (!validation.valid) {
-      showMessage(`Invalid settings: ${validation.error}`, 'error');
-      return;
+    if (currentStatus && currentStatus.proxyConfigured) {
+      await sendMessage({ action: 'disconnectProxy' });
     }
-
-    await browser.storage.local.set(settings);
-    currentSettings = settings;
-
-    markSaved();
-    showMessage('Settings saved successfully!', 'success');
-
-    setTimeout(refreshStatus, 500);
+    await sendMessage({ action: 'logout' });
+    showMessage('Signed out', 'success');
   } catch (error) {
-    console.error('Options: Failed to save settings:', error);
-    showMessage('Failed to save settings', 'error');
+    showMessage('Failed to sign out', 'error');
   } finally {
     showLoading(false);
+    await refreshStatus();
   }
-}
-
-function validateSettings(settings) {
-  if (!settings.authServerUrl) {
-    return { valid: false, error: 'Authentication server URL is required' };
-  }
-
-  try {
-    new URL(settings.authServerUrl);
-  } catch {
-    return { valid: false, error: 'Authentication server URL is not valid' };
-  }
-
-  return { valid: true };
 }
 
 async function handleTestConnection() {
@@ -171,7 +99,6 @@ async function handleClearData() {
       }
     }
     await browser.storage.local.clear();
-    await loadSettings();
     await sendMessage({ action: 'logout' });
 
     showMessage(isConnected ? 'Disconnected, logged out, and all data cleared successfully' : 'Logged out and all data cleared successfully', 'success');
@@ -223,6 +150,10 @@ function updateStatusDisplay() {
   const tokenInfo = document.getElementById('token-info');
   const tokenExpiry = document.getElementById('token-expiry');
 
+  document.getElementById('signed-out').style.display = currentStatus.isAuthenticated ? 'none' : 'block';
+  document.getElementById('signed-in').style.display = currentStatus.isAuthenticated ? 'flex' : 'none';
+  document.getElementById('signed-in-user').textContent = currentStatus.username || '';
+
   if (currentStatus.isAuthenticated) {
     authStatus.textContent = 'Connected';
     authIndicator.className = 'status-indicator connected';
@@ -257,10 +188,3 @@ setInterval(() => {
     refreshStatus();
   }
 }, 30000);
-
-window.addEventListener('beforeunload', (e) => {
-  if (document.getElementById('save-btn').classList.contains('unsaved')) {
-    e.preventDefault();
-    e.returnValue = '';
-  }
-});

@@ -111,7 +111,6 @@ async function initialize() {
 
 async function getSettings() {
   const defaults = {
-    authServerUrl: 'https://auth.lhamacorp.com',
     proxyHost: 'localhost',
     proxyPort: 1080,
     autoConnect: false
@@ -264,6 +263,7 @@ browser.runtime.onMessage.addListener(async (message) => {
     case 'getStatus':
       const status = authService.getStatus();
       status.proxyConfigured = proxyEnabled;
+      status.username = status.isAuthenticated ? cachedUsername : null;
       return Promise.resolve(status);
 
     case 'login':

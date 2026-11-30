@@ -627,3 +627,9 @@ details[open] summary {
     max-width: none;
   }
 }
+/* Signed-in account row */
+.signed-in {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}

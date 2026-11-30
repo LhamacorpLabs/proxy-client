@@ -1,5 +1,6 @@
-// Shared login page (LhamacorpLabs auth-ui)
+// Shared login page (auth-ui) and the auth API behind it
 const AUTH_UI_URL = 'https://login.lhamacorp.com';
+const AUTH_API_URL = 'https://auth.lhamacorp.com';
 
 class AuthService {
   constructor() {
@@ -30,6 +31,9 @@ class AuthService {
       console.log('AuthService: Stored credentials removed for security');
     }
 
+    // The auth server is no longer configurable
+    await browser.storage.local.remove('authServerUrl');
+
     if (migrationResult.authToken && migrationResult.tokenExpiry) {
       this.tokenCache = migrationResult.authToken;
       this.tokenExpiry = new Date(migrationResult.tokenExpiry);
@@ -38,7 +42,6 @@ class AuthService {
 
   async getSettings() {
     const defaults = {
-      authServerUrl: 'https://auth.lhamacorp.com',
       proxyHost: 'localhost',
       proxyPort: 1080,
       autoConnect: false
@@ -99,9 +102,7 @@ class AuthService {
       throw new Error('No token available for refresh');
     }
 
-    const settings = await this.getSettings();
-
-    const response = await fetch(`${settings.authServerUrl}/api/refresh`, {
+    const response = await fetch(`${AUTH_API_URL}/api/refresh`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

@@ -26,14 +26,13 @@
       <section class="settings-section">
         <h2>Authentication Settings</h2>
         <div class="setting-group">
-          <button class="btn btn-primary" id="login-btn">Sign in</button>
-          <small>Opens the Lhamacorp login page (login.lhamacorp.com). Your password is never seen or stored by this extension.</small>
-        </div>
-
-        <div class="setting-group">
-          <label for="auth-server-url">Authentication API URL:</label>
-          <input type="url" id="auth-server-url" placeholder="https://auth.lhamacorp.com">
-          <small>Used to refresh your session before it expires</small>
+          <div id="signed-out" style="display: none;">
+            <button class="btn btn-primary" id="login-btn">Sign in</button>
+          </div>
+          <div id="signed-in" class="signed-in" style="display: none;">
+            <span>Signed in as <strong id="signed-in-user"></strong></span>
+            <button class="btn btn-secondary" id="logout-btn">Sign out</button>
+          </div>
         </div>
 
       </section>
@@ -74,10 +73,9 @@
       <section class="settings-section">
         <h2>Actions</h2>
         <div class="action-buttons">
-          <button class="btn btn-primary" id="save-btn">Save Settings</button>
           <button class="btn btn-secondary" id="test-connection-btn">Test Connection</button>
           <button class="btn btn-warning" id="disconnect-proxy-btn">Disconnect Proxy</button>
-          <button class="btn btn-danger" id="clear-data-btn">Logout</button>
+          <button class="btn btn-danger" id="clear-data-btn">Clear All Data</button>
         </div>
       </section>
 
