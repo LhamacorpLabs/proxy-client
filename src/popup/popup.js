@@ -48,8 +48,7 @@ function render() {
 
   const power = document.getElementById('power-btn');
   power.classList.toggle('on', connected);
-  power.setAttribute('aria-label', connected ? 'Disconnect' : 'Connect');
-  power.title = connected ? 'Disconnect' : 'Connect';
+  document.getElementById('power-label').textContent = connected ? 'Disconnect' : 'Connect';
   power.disabled = busy;
 
   const title = document.getElementById('conn-title');
