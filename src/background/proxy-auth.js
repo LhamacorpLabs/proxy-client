@@ -264,11 +264,13 @@ browser.runtime.onMessage.addListener(async (message) => {
       const status = authService.getStatus();
       status.proxyConfigured = proxyEnabled;
       status.username = status.isAuthenticated ? cachedUsername : null;
+      status.proxyHost = currentSettings.proxyHost;
+      status.proxyPort = currentSettings.proxyPort;
       return Promise.resolve(status);
 
     case 'login':
       try {
-        await authService.loginWithAuthUI();
+        await authService.loginWithAuthUI(message.register ? 'register' : 'login');
         updateCachedUsername();
         await updateStatusIcon();
         browser.notifications.create({
@@ -287,6 +289,9 @@ browser.runtime.onMessage.addListener(async (message) => {
       try {
         await authService.logout();
         cachedUsername = null;
+        await browser.storage.local.set({ autoConnect: false });
+        currentSettings.autoConnect = false;
+        await clearProxy();
         await updateStatusIcon();
         return Promise.resolve({ success: true });
       } catch (error) {
@@ -294,20 +299,19 @@ browser.runtime.onMessage.addListener(async (message) => {
         return Promise.resolve({ success: false, error: error.message });
       }
 
-    case 'toggleProxy':
+    case 'setProxy':
       try {
+        const enabled = !!message.enabled;
+        await browser.storage.local.set({ autoConnect: enabled });
         currentSettings = await getSettings();
-        const newAutoConnect = !currentSettings.autoConnect;
-        await browser.storage.local.set({ autoConnect: newAutoConnect });
-        currentSettings.autoConnect = newAutoConnect;
 
-        if (newAutoConnect) {
+        if (enabled) {
           await configureProxy();
         } else {
           await clearProxy();
         }
 
-        return Promise.resolve({ success: true, enabled: newAutoConnect });
+        return Promise.resolve({ success: proxyEnabled === enabled, enabled: proxyEnabled });
       } catch (error) {
         return Promise.resolve({ success: false, error: error.message });
       }

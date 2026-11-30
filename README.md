@@ -86,8 +86,12 @@ proxy-client/
 │   │   ├── options.html       # Settings page interface
 │   │   ├── options.js         # Options page logic
 │   │   └── options.css        # Options page styling
+│   ├── styles/
+│   │   └── base.css           # Shared theme tokens and components
 │   └── utils/
-│       └── auth.js            # Authentication service
+│       ├── auth.js            # Authentication service
+│       ├── theme.js           # Light/dark theme toggle
+│       └── ui.js              # Shared UI helpers
 └── icons/                     # Extension icons (16px to 128px)
 ```
 

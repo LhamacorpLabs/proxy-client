@@ -3,81 +3,67 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Lhamacorp Proxy Client</title>
+  <title>Lhamacorp Proxy</title>
+  <link rel="stylesheet" href="../styles/base.css">
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <div class="container">
-    <!-- Header -->
-    <div class="header">
-      <img src="../../icons/icon-48.png" alt="Lhamacorp Proxy" class="logo" id="logo">
-      <h1>Lhamacorp Proxy Client</h1>
-      <button class="btn-theme-toggle" id="theme-toggle-btn" title="Toggle dark mode">
-        🌙
+  <div class="popup">
+    <header class="popup-header">
+      <div class="brand">
+        <img src="../../icons/icon-48.png" alt="" class="brand-icon">
+        <span class="brand-name">Lhamacorp Proxy</span>
+      </div>
+      <button class="icon-btn" id="open-options-btn" aria-label="Open settings" title="Settings">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
       </button>
-    </div>
+    </header>
 
-    <!-- Status Section -->
-    <div class="status-section">
-      <div class="status-item">
-        <span class="status-label">Authentication:</span>
-        <span class="status-value" id="auth-status">Checking...</span>
-        <div class="status-indicator" id="auth-indicator"></div>
+    <!-- Signed out -->
+    <main class="popup-main signed-out" id="view-signed-out" hidden>
+      <div class="icon-tile">
+        <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
       </div>
+      <h1>Sign in to connect</h1>
+      <p class="muted">Use your Lhamacorp account. You'll sign in on login.lhamacorp.com, so the extension never sees your password.</p>
+      <button class="btn btn-primary btn-block" id="login-btn">Sign in</button>
+      <button class="btn btn-link" id="register-btn">Create an account</button>
+    </main>
 
-      <div class="status-item">
-        <span class="status-label">Proxy:</span>
-        <span class="status-value" id="proxy-status">Disabled</span>
-        <div class="status-indicator" id="proxy-indicator"></div>
-      </div>
-
-      <div class="status-item">
-        <span class="status-label">IP:</span>
-        <span class="status-value" id="ip-status">Checking...</span>
-        <div class="status-indicator" id="ip-indicator"></div>
-      </div>
-    </div>
-
-
-    <!-- Server Selection Section -->
-    <div class="server-section" id="server-section" style="display: none;">
-      <div class="server-selector">
-        <select id="server-select" class="server-dropdown">
-          <option value="">Select a server...</option>
-        </select>
-        <button class="btn btn-icon" id="refresh-servers-btn" title="Refresh server list">
-          &#x21bb;
+    <!-- Signed in -->
+    <main class="popup-main signed-in" id="view-signed-in" hidden>
+      <div class="hero">
+        <button class="power-btn" id="power-btn" aria-label="Connect">
+          <svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg>
         </button>
-        <button class="btn btn-danger btn-icon" id="disconnect-btn" title="Disconnect server" style="display: none;">
-          &#x23FB;
-        </button>
+        <div class="hero-text">
+          <span class="conn-title" id="conn-title">Not connected</span>
+          <span class="conn-sub" id="conn-sub">&nbsp;</span>
+        </div>
       </div>
-      <div class="selected-server" id="selected-server-info" style="display: none;">
+
+      <div class="field">
+        <label class="field-label" for="server-select">Server</label>
+        <div class="select-wrap">
+          <select class="select" id="server-select">
+            <option value="">Loading…</option>
+          </select>
+          <svg class="select-chevron" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+        </div>
+        <span class="hint" id="server-hint" hidden>Disconnect to switch servers.</span>
       </div>
-    </div>
+    </main>
 
-    <!-- Login Section -->
-    <div class="login-section" id="login-section" style="display: none;">
-      <button class="btn btn-primary" id="login-btn">Sign in</button>
-    </div>
+    <footer class="popup-footer" id="popup-footer" hidden>
+      <div class="avatar avatar-sm" id="user-initial" aria-hidden="true"></div>
+      <span class="muted">Signed in as <strong id="username"></strong></span>
+    </footer>
 
-    <!-- Actions Section -->
-    <div class="actions-section">
-      <button class="btn btn-link" id="open-options-btn">
-        Settings
-      </button>
-    </div>
-
-    <!-- Loading Overlay -->
-    <div class="loading-overlay" id="loading-overlay" style="display: none;">
-      <div class="loading-spinner"></div>
-      <span class="loading-text">Working...</span>
-    </div>
-
-    <!-- Messages -->
-    <div class="message" id="message-container" style="display: none;">
+    <div class="toast" id="message-container" role="status" hidden>
       <span id="message-text"></span>
-      <button class="message-close" id="message-close">×</button>
+      <button class="icon-btn" id="message-close" aria-label="Dismiss">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
     </div>
   </div>
 

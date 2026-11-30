@@ -132,9 +132,9 @@ class AuthService {
    * redirect URL, hands us the URL whose fragment carries the session:
    * #token=<jwt>&username=<name>&expires=<iso-date>&roles=<a,b>
    */
-  async loginWithAuthUI() {
+  async loginWithAuthUI(page = 'login') {
     const redirectUrl = browser.identity.getRedirectURL();
-    const loginUrl = `${AUTH_UI_URL}/login?redirect=${encodeURIComponent(redirectUrl)}`;
+    const loginUrl = `${AUTH_UI_URL}/${page === 'register' ? 'register' : 'login'}?redirect=${encodeURIComponent(redirectUrl)}`;
 
     const responseUrl = await browser.identity.launchWebAuthFlow({
       url: loginUrl,

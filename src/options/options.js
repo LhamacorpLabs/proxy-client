@@ -1,18 +1,19 @@
 let currentStatus = null;
+let servers = [];
+let serversLoaded = false;
+let busy = false;
 
 document.addEventListener('DOMContentLoaded', async () => {
-  setupEventListeners();
   setupTheme();
   document.getElementById('extension-version').textContent = browser.runtime.getManifest().version;
-  await refreshStatus();
-});
 
-function setupEventListeners() {
-  document.getElementById('login-btn').addEventListener('click', handleLogin);
+  document.getElementById('login-btn').addEventListener('click', () => handleLogin(false));
+  document.getElementById('register-btn').addEventListener('click', () => handleLogin(true));
   document.getElementById('logout-btn').addEventListener('click', handleLogout);
+  document.getElementById('server-select').addEventListener('change', handleServerChange);
+  document.getElementById('route-switch').addEventListener('click', handleRouteToggle);
   document.getElementById('test-connection-btn').addEventListener('click', handleTestConnection);
-  document.getElementById('disconnect-proxy-btn').addEventListener('click', handleDisconnectProxy);
-  document.getElementById('clear-data-btn').addEventListener('click', handleClearData);
+  document.getElementById('reset-btn').addEventListener('click', handleReset);
   document.getElementById('message-close').addEventListener('click', hideMessage);
 
   document.getElementById('help-link').addEventListener('click', (e) => {
@@ -24,168 +25,166 @@ function setupEventListeners() {
     e.preventDefault();
     showMessage('This extension stores data locally in your browser only.', 'info');
   });
-}
 
-async function handleLogin() {
-  showLoading(true);
-
-  try {
-    // Allow time for the user to type their credentials in the login window
-    const result = await sendMessage({ action: 'login' }, 10 * 60 * 1000);
-
-    if (result.success) {
-      showMessage('Signed in successfully!', 'success');
-    } else {
-      showMessage(`Sign in failed: ${result.error}`, 'error');
-    }
-  } catch (error) {
-    showMessage('Sign in failed', 'error');
-  } finally {
-    showLoading(false);
-    await refreshStatus();
-  }
-}
-
-async function handleLogout() {
-  showLoading(true);
-
-  try {
-    if (currentStatus && currentStatus.proxyConfigured) {
-      await sendMessage({ action: 'disconnectProxy' });
-    }
-    await sendMessage({ action: 'logout' });
-    showMessage('Signed out', 'success');
-  } catch (error) {
-    showMessage('Failed to sign out', 'error');
-  } finally {
-    showLoading(false);
-    await refreshStatus();
-  }
-}
-
-async function handleTestConnection() {
-  showLoading(true);
-
-  try {
-    const result = await sendMessage({ action: 'testConnection' });
-
-    if (result.success) {
-      showMessage('Connection test successful!', 'success');
-    } else {
-      showMessage(`Connection test failed: ${result.error}`, 'error');
-    }
-  } catch (error) {
-    showMessage('Connection test failed', 'error');
-  } finally {
-    showLoading(false);
-  }
-}
-
-async function handleClearData() {
-  if (!confirm('This will log you out, disconnect any proxy connection, and clear all extension data including settings. Are you sure?')) {
-    return;
-  }
-
-  showLoading(true);
-
-  try {
-    const isConnected = currentStatus && currentStatus.proxyConfigured;
-
-    if (isConnected) {
-      try {
-        await browser.storage.local.remove(['proxyHost', 'proxyPort']);
-        await sendMessage({ action: 'toggleProxy', enable: false });
-      } catch (disconnectError) {
-        console.error('Options: Error disconnecting server:', disconnectError);
-      }
-    }
-    await browser.storage.local.clear();
-    await sendMessage({ action: 'logout' });
-
-    showMessage(isConnected ? 'Disconnected, logged out, and all data cleared successfully' : 'Logged out and all data cleared successfully', 'success');
-    await refreshStatus();
-  } catch (error) {
-    showMessage('Failed to clear data', 'error');
-  } finally {
-    showLoading(false);
-  }
-}
-
-async function handleDisconnectProxy() {
-  if (!confirm('This will disconnect any active proxy connections and disable SOCKS proxy. You will need to reconnect manually. Are you sure?')) {
-    return;
-  }
-
-  showLoading(true);
-
-  try {
-    const result = await sendMessage({ action: 'disconnectProxy' });
-
-    if (result.success) {
-      showMessage('Proxy disconnected successfully', 'success');
-      await refreshStatus();
-    } else {
-      showMessage(`Failed to disconnect proxy: ${result.error}`, 'error');
-    }
-  } catch (error) {
-    showMessage('Failed to disconnect proxy', 'error');
-  } finally {
-    showLoading(false);
-  }
-}
+  await refreshStatus();
+});
 
 async function refreshStatus() {
   try {
     currentStatus = await sendMessage({ action: 'getStatus' });
-    updateStatusDisplay();
   } catch (error) {
     console.error('Options: Failed to refresh status:', error);
+    return;
+  }
+
+  render();
+
+  if (currentStatus.isAuthenticated) {
+    if (!serversLoaded) await loadServers();
+    updateIp();
+  } else {
+    serversLoaded = false;
   }
 }
 
-function updateStatusDisplay() {
-  if (!currentStatus) return;
+function render() {
+  const signedIn = currentStatus.isAuthenticated;
+  const connected = signedIn && currentStatus.proxyConfigured;
 
-  const authStatus = document.getElementById('auth-status');
-  const authIndicator = document.getElementById('auth-indicator');
-  const tokenInfo = document.getElementById('token-info');
-  const tokenExpiry = document.getElementById('token-expiry');
+  document.getElementById('signed-out').hidden = signedIn;
+  document.getElementById('signed-in').hidden = !signedIn;
+  document.getElementById('reset-card').hidden = !signedIn;
+  document.getElementById('connection-locked').hidden = signedIn;
+  document.getElementById('connection-body').hidden = !signedIn;
 
-  document.getElementById('signed-out').style.display = currentStatus.isAuthenticated ? 'none' : 'block';
-  document.getElementById('signed-in').style.display = currentStatus.isAuthenticated ? 'flex' : 'none';
-  document.getElementById('signed-in-user').textContent = currentStatus.username || '';
+  const pill = document.getElementById('conn-pill');
+  pill.textContent = connected ? 'Connected' : 'Off';
+  pill.classList.toggle('on', connected);
 
-  if (currentStatus.isAuthenticated) {
-    authStatus.textContent = 'Connected';
-    authIndicator.className = 'status-indicator connected';
+  if (!signedIn) return;
 
-    if (currentStatus.tokenExpiry) {
-      tokenExpiry.textContent = new Date(currentStatus.tokenExpiry).toLocaleString();
-      tokenInfo.style.display = 'block';
+  const username = currentStatus.username || 'user';
+  document.getElementById('username').textContent = username;
+  document.getElementById('user-initial').textContent = username.charAt(0);
+
+  const routeSwitch = document.getElementById('route-switch');
+  routeSwitch.setAttribute('aria-checked', String(connected));
+  routeSwitch.disabled = busy || servers.length === 0;
+
+  document.getElementById('server-select').disabled = busy || servers.length === 0;
+
+  document.getElementById('session-value').textContent = currentStatus.tokenExpiry
+    ? formatRelativeTime(new Date(currentStatus.tokenExpiry))
+    : '–';
+}
+
+async function loadServers() {
+  const select = document.getElementById('server-select');
+  try {
+    servers = await fetchServers();
+    populateServerSelect(select, servers, currentStatus.proxyHost, currentStatus.proxyPort);
+    serversLoaded = true;
+  } catch (error) {
+    servers = [];
+    select.innerHTML = '<option value="">Failed to load servers</option>';
+  }
+  render();
+}
+
+function selectedServer() {
+  const value = document.getElementById('server-select').value;
+  return value === '' ? null : servers[parseInt(value)] || null;
+}
+
+async function updateIp() {
+  const ipValue = document.getElementById('ip-value');
+  ipValue.textContent = 'Checking…';
+  try {
+    ipValue.textContent = await fetchPublicIp();
+  } catch (error) {
+    ipValue.textContent = 'Could not check';
+  }
+}
+
+async function withBusy(fn) {
+  if (busy) return;
+  busy = true;
+  render();
+  try {
+    await fn();
+  } catch (error) {
+    showMessage(error.message || 'Something went wrong', 'error');
+  } finally {
+    busy = false;
+    await refreshStatus();
+  }
+}
+
+async function saveSelectedServer() {
+  const server = selectedServer();
+  if (!server) throw new Error('Choose a server first');
+  const result = await sendMessage({ action: 'selectServer', host: server.host, port: server.port });
+  if (!result?.success) throw new Error(result?.error || 'Server selection failed');
+  return server;
+}
+
+function handleServerChange() {
+  // Remember the choice; when connected, traffic moves to the new server right away.
+  withBusy(async () => {
+    const server = await saveSelectedServer();
+    if (currentStatus.proxyConfigured) {
+      showMessage(`Switched to ${serverLabel(server)}`, 'success');
     }
-  } else {
-    authStatus.textContent = 'Not configured';
-    authIndicator.className = 'status-indicator disconnected';
-    tokenInfo.style.display = 'none';
+  });
+}
+
+function handleRouteToggle() {
+  withBusy(async () => {
+    const enable = !currentStatus.proxyConfigured;
+    if (enable) await saveSelectedServer();
+    const result = await sendMessage({ action: 'setProxy', enabled: enable });
+    if (!result?.success) throw new Error(result?.error || (enable ? 'Failed to connect' : 'Failed to disconnect'));
+  });
+}
+
+function handleLogin(register) {
+  // Allow time for the user to type their credentials in the login window
+  withBusy(async () => {
+    const result = await sendMessage({ action: 'login', register }, 10 * 60 * 1000);
+    if (!result.success) throw new Error(`Sign in failed: ${result.error}`);
+    showMessage('Signed in successfully', 'success');
+  });
+}
+
+function handleLogout() {
+  withBusy(async () => {
+    await sendMessage({ action: 'logout' });
+    showMessage('Signed out', 'success');
+  });
+}
+
+function handleTestConnection() {
+  withBusy(async () => {
+    const result = await sendMessage({ action: 'testConnection' });
+    if (!result.success) throw new Error(`Connection test failed: ${result.error}`);
+    showMessage(result.message || 'Connection test successful', 'success');
+  });
+}
+
+function handleReset() {
+  if (!confirm('This will sign you out, disconnect the proxy and clear all saved settings. Continue?')) {
+    return;
   }
 
-  const proxyStatus = document.getElementById('proxy-status');
-  const proxyIndicator = document.getElementById('proxy-indicator');
-  const proxyDetails = document.getElementById('proxy-details');
-
-  if (currentStatus.proxyConfigured) {
-    proxyStatus.textContent = 'Enabled';
-    proxyIndicator.className = 'status-indicator connected';
-    proxyDetails.textContent = 'Firefox proxy configured';
-  } else {
-    proxyStatus.textContent = 'Disabled';
-    proxyIndicator.className = 'status-indicator disconnected';
-    proxyDetails.textContent = 'Firefox proxy not configured';
-  }
+  withBusy(async () => {
+    await sendMessage({ action: 'logout' });
+    await browser.storage.local.clear();
+    showMessage('Extension reset', 'success');
+  });
 }
 
 setInterval(() => {
-  if (document.visibilityState === 'visible') {
+  if (document.visibilityState === 'visible' && !busy) {
     refreshStatus();
   }
 }, 30000);
