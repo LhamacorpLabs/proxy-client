@@ -3,6 +3,7 @@ let currentStatus = null;
 document.addEventListener('DOMContentLoaded', async () => {
   setupEventListeners();
   setupTheme();
+  document.getElementById('extension-version').textContent = browser.runtime.getManifest().version;
   await refreshStatus();
 });
 
