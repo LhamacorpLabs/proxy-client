@@ -10,6 +10,7 @@ A Firefox extension that provides seamless JWT token management for SOCKS5 proxy
 - **Stays signed in**: refresh tokens renew the session in the background, even after the access token expired
 - **One-click connect**: connect, disconnect and switch servers from the toolbar popup
 - **Fails safe**: if the session ends, the proxy turns off and you're notified; while a session can't be renewed, requests fail instead of going out unproxied
+- **No WebRTC IP leaks**: while connected, WebRTC can't bypass the proxy and reveal your real IP
 - **Status at a glance**: the toolbar icon shows whether you're connected, and its tooltip shows the server's country
 - **Light and dark theme**
 
@@ -95,6 +96,7 @@ proxy-client/
 - **Secure Storage**: JWT tokens stored using Firefox's encrypted storage API
 - **HTTPS Only**: Authentication server communication over HTTPS
 - **Short-lived tokens**: access tokens are renewed with rotating, single-use refresh tokens, which are revoked on sign-out
+- **WebRTC leak protection**: while connected, WebRTC may only use connections that go through the proxy (`webRTCIPHandlingPolicy: disable_non_proxied_udp`), so websites can't learn your real IP through it. The browser default is restored on disconnect
 - **Local Bypass**: Local requests and requests to the auth API bypass the proxy (the auth API renews the session the proxy needs)
 
 ## Permissions Used
@@ -105,4 +107,5 @@ The extension requires these permissions:
 - `identity`: Open the login page and receive the token back
 - `storage`: Store the session and selected server
 - `notifications`: Tell you when you sign in or your session expires
+- `privacy`: Stop WebRTC from revealing your real IP while connected
 - `<all_urls>`: Proxy all web traffic when enabled
