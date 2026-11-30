@@ -98,17 +98,3 @@ async function fetchPublicIp() {
     clearTimeout(timeoutId);
   }
 }
-
-function formatRelativeTime(date) {
-  const diff = date - new Date();
-  if (diff < 0) return 'expired';
-
-  const minutes = Math.floor(diff / 60000);
-  const hours = Math.floor(minutes / 60);
-  const days = Math.floor(hours / 24);
-
-  if (days > 0) return `in ${days} day${days !== 1 ? 's' : ''}`;
-  if (hours > 0) return `in ${hours} hour${hours !== 1 ? 's' : ''}`;
-  if (minutes > 0) return `in ${minutes} min`;
-  return 'soon';
-}

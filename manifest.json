@@ -19,7 +19,6 @@
     "proxy",
     "storage",
     "identity",
-    "contextMenus",
     "notifications",
     "https://proxy-manager.lhamacorp.com/*",
     "<all_urls>"

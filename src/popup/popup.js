@@ -106,7 +106,7 @@ async function handlePower() {
       const server = selectedServer();
       if (!server) throw new Error('Choose a server first');
 
-      const selected = await sendMessage({ action: 'selectServer', host: server.host, port: server.port });
+      const selected = await sendMessage({ action: 'selectServer', host: server.host, port: server.port, country: server.country });
       if (!selected?.success) throw new Error(selected?.error || 'Server selection failed');
 
       const result = await sendMessage({ action: 'setProxy', enabled: true });
@@ -130,7 +130,7 @@ async function handleServerChange() {
 
   try {
     // Remember the choice; when connected, traffic moves to the new server right away.
-    const result = await sendMessage({ action: 'selectServer', host: server.host, port: server.port });
+    const result = await sendMessage({ action: 'selectServer', host: server.host, port: server.port, country: server.country });
     if (!result?.success) throw new Error(result?.error || 'Server selection failed');
     if (currentStatus.proxyConfigured) {
       showMessage(`Switched to ${serverLabel(server)}`, 'success');

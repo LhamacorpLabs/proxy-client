@@ -251,69 +251,6 @@ button, select {
   pointer-events: none;
 }
 
-.hint {
-  font-size: 12px;
-  color: var(--muted);
-}
-
-/* Status pill */
-.pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-  background: var(--chip);
-  color: var(--muted);
-}
-
-.pill::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-  background: currentColor;
-}
-
-.pill.on {
-  background: var(--ok-soft);
-  color: var(--ok);
-}
-
-/* Switch */
-.switch {
-  flex: none;
-  width: 52px;
-  height: 32px;
-  padding: 3px;
-  border: none;
-  border-radius: 999px;
-  background: var(--off);
-  display: flex;
-  justify-content: flex-start;
-  cursor: pointer;
-}
-
-.switch::after {
-  content: '';
-  width: 26px;
-  height: 26px;
-  border-radius: 999px;
-  background: #ffffff;
-}
-
-.switch[aria-checked="true"] {
-  background: var(--accent);
-  justify-content: flex-end;
-}
-
-.switch:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
 /* Toast */
 .toast {
   position: fixed;
