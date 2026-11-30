@@ -6,6 +6,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('login-btn').addEventListener('click', () => startLogin(false));
   document.getElementById('register-btn').addEventListener('click', () => startLogin(true));
   document.getElementById('power-btn').addEventListener('click', handlePower);
+  document.getElementById('server-select').addEventListener('change', handleServerChange);
   document.getElementById('open-options-btn').addEventListener('click', () => {
     browser.runtime.openOptionsPage();
     window.close();
@@ -55,8 +56,7 @@ function render() {
   title.textContent = connected ? 'Connected' : 'Not connected';
   title.classList.toggle('on', connected);
 
-  document.getElementById('server-select').disabled = connected || busy || servers.length === 0;
-  document.getElementById('server-hint').hidden = !connected;
+  document.getElementById('server-select').disabled = busy || servers.length === 0;
 }
 
 async function loadServers() {
@@ -115,6 +115,29 @@ async function handlePower() {
     }
   } catch (error) {
     showMessage(error.message || 'Something went wrong', 'error');
+  } finally {
+    busy = false;
+    await refresh();
+  }
+}
+
+async function handleServerChange() {
+  if (busy) return;
+  const server = selectedServer();
+  if (!server) return;
+
+  busy = true;
+  render();
+
+  try {
+    // Remember the choice; when connected, traffic moves to the new server right away.
+    const result = await sendMessage({ action: 'selectServer', host: server.host, port: server.port });
+    if (!result?.success) throw new Error(result?.error || 'Server selection failed');
+    if (currentStatus.proxyConfigured) {
+      showMessage(`Switched to ${serverLabel(server)}`, 'success');
+    }
+  } catch (error) {
+    showMessage(error.message || 'Failed to switch server', 'error');
   } finally {
     busy = false;
     await refresh();
