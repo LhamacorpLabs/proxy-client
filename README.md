@@ -6,14 +6,12 @@ A Firefox extension that provides seamless JWT token management for SOCKS5 proxy
 
 ## Features
 
-- **Automatic JWT Token Management**: Handles token lifecycle including refresh before expiry
-- **SOCKS5 Proxy Integration**: Seamless integration with SOCKS5 servers using JWT authentication
-- **Real-time Server Selection**: Fetch and select from available proxy servers
-- **Background Authentication**: Non-intrusive authentication handling
-- **Secure Token Storage**: Uses Firefox's secure storage API
-- **Connection Testing**: Built-in proxy connection testing
-- **Context Menu Controls**: Quick proxy toggle from browser toolbar
-- **Status Monitoring**: Real-time authentication and connection status
+- **Sign in with your Lhamacorp account**: through login.lhamacorp.com; the extension never sees your password
+- **Stays signed in**: refresh tokens renew the session in the background, even after the access token expired
+- **One-click connect**: connect, disconnect and switch servers from the toolbar popup
+- **Fails safe**: if the session ends, the proxy turns off and you're notified; while a session can't be renewed, requests fail instead of going out unproxied
+- **Status at a glance**: the toolbar icon shows whether you're connected, and its tooltip shows the server's country
+- **Light and dark theme**
 
 ## Installation
 
@@ -43,26 +41,23 @@ The extension will be available through the Firefox Add-ons store once published
 
 ### Required Settings
 
-1. **Authentication Server URL**: The endpoint for JWT authentication
-   - Default: `https://auth.lhamacorp.com`
-   - Format: `https://your-auth-server.com`
+1. **Sign in**: Click **Sign in** in the popup or settings page. This opens
+   the shared Lhamacorp login page (`https://login.lhamacorp.com`, the
+   [auth-ui](https://github.com/dbohry/auth-ui) app) in a popup window via
+   `browser.identity.launchWebAuthFlow`. After you sign in there, the JWT is
+   handed back to the extension; your password never passes through it.
 
-2. **Credentials**:
-   - Username: Your authentication username
-   - Password: Your authentication password
-
-3. **Proxy Configuration**:
-   - Proxy Host: SOCKS5 server hostname (default: `localhost`)
-   - Proxy Port: SOCKS5 server port (default: `1080`)
-
-### Optional Settings
-
-- **Auto-Connect**: Automatically enable proxy on startup
-- **Refresh Margin**: Token refresh time buffer in seconds (default: 3600s/1 hour)
+2. **Connect**: Pick a server in the popup and press **Connect**. Picking
+   another server while connected switches to it right away. The proxy
+   stays on across browser restarts until you disconnect.
 
 ### Server Communication
 
-- **Auth Endpoint**: `POST /api/authenticate` - Username/password authentication
+- **Login Page**: `https://login.lhamacorp.com/login?redirect=<browser.identity.getRedirectURL()>` - returns `#token=...&username=...&expires=...` to the extension. The redirect host (`<sha1 of the gecko id>.extensions.allizom.org`) must be on auth-ui's allowlist, so the gecko ID in `manifest.json` must not change.
+- **Sessions** ([API docs](https://auth.lhamacorp.com/docs.html)) on `https://auth.lhamacorp.com`:
+  - `POST /api/token` - after sign-in, upgrades the access token to a refreshable session
+  - `POST /api/token/refresh` - trades the single-use refresh token for a new access token and refresh token, also after the access token expired. Run within an hour of expiry and checked every 15 minutes
+  - `POST /api/token/revoke` - ends the session on sign-out
 - **Server List**: `GET /api/servers` - Fetch available proxy servers (authenticated)
 - **Token Format**: Standard JWT with expiration claims
 
@@ -86,8 +81,12 @@ proxy-client/
 │   │   ├── options.html       # Settings page interface
 │   │   ├── options.js         # Options page logic
 │   │   └── options.css        # Options page styling
+│   ├── styles/
+│   │   └── base.css           # Shared theme tokens and components
 │   └── utils/
-│       └── auth.js            # Authentication service
+│       ├── auth.js            # Authentication service
+│       ├── theme.js           # Light/dark theme toggle
+│       └── ui.js              # Shared UI helpers
 └── icons/                     # Extension icons (16px to 128px)
 ```
 
@@ -95,16 +94,15 @@ proxy-client/
 
 - **Secure Storage**: JWT tokens stored using Firefox's encrypted storage API
 - **HTTPS Only**: Authentication server communication over HTTPS
-- **Token Expiry**: Automatic token refresh prevents credential exposure
-- **Local Bypass**: Local requests bypass proxy to prevent auth loops
+- **Short-lived tokens**: access tokens are renewed with rotating, single-use refresh tokens, which are revoked on sign-out
+- **Local Bypass**: Local requests and requests to the auth API bypass the proxy (the auth API renews the session the proxy needs)
 
 ## Permissions Used
 
 The extension requires these permissions:
 
-- `webRequest`, `webRequestBlocking`: Intercept and modify proxy requests
-- `proxy`: Configure Firefox proxy settings
-- `storage`: Securely store authentication data
-- `notifications`: User notifications for auth status
-- `contextMenus`: Right-click menu integration
+- `proxy`: Route requests through the SOCKS5 server
+- `identity`: Open the login page and receive the token back
+- `storage`: Store the session and selected server
+- `notifications`: Tell you when you sign in or your session expires
 - `<all_urls>`: Proxy all web traffic when enabled

@@ -3,115 +3,68 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Lhamacorp Proxy Client - Settings</title>
+  <title>Lhamacorp Proxy - Settings</title>
+  <link rel="stylesheet" href="../styles/base.css">
   <link rel="stylesheet" href="options.css">
 </head>
 <body>
-  <div class="container">
-    <!-- Header -->
-    <div class="header">
-      <img src="../../icons/icon-48.png" alt="Lhamacorp Proxy" class="logo">
-      <div class="header-content">
-        <h1>Lhamacorp Proxy Client</h1>
-        <p>Configure your SOCKS5 proxy authentication settings</p>
+  <div class="page">
+    <header class="page-header">
+      <div class="brand">
+        <img src="../../icons/icon-48.png" alt="" class="brand-icon">
+        <div class="brand-text">
+          <span class="brand-name">Lhamacorp Proxy</span>
+          <span class="muted">Settings</span>
+        </div>
       </div>
-      <button class="btn-theme-toggle" id="theme-toggle-btn" title="Toggle dark mode">
-        🌙
+      <button class="icon-btn icon-btn-bordered" id="theme-toggle-btn" aria-label="Switch theme"></button>
+    </header>
+
+    <!-- Signed out -->
+    <section class="card sign-in-card" id="signed-out" hidden>
+      <div class="icon-tile">
+        <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+      </div>
+      <h1>Sign in to use the proxy</h1>
+      <p class="muted">Use your Lhamacorp account to unlock the server list. Sign-in happens on login.lhamacorp.com, so this extension never sees your password.</p>
+      <button class="btn btn-primary" id="login-btn">
+        Sign in with Lhamacorp
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg>
       </button>
-    </div>
+      <p class="small muted">No account yet? <button class="inline-link" id="register-btn">Create one</button></p>
+    </section>
 
-    <!-- Main Content -->
-    <div class="main-content">
-      <!-- Authentication Settings -->
-      <section class="settings-section">
-        <h2>Authentication Settings</h2>
-        <div class="setting-group">
-          <label for="auth-server-url">Authentication Server URL:</label>
-          <input type="url" id="auth-server-url" placeholder="http://localhost:8080/auth">
-          <small>The URL of your authentication server endpoint</small>
-        </div>
-
-        <div class="setting-group">
-          <label for="username">Username:</label>
-          <input type="text" id="username" placeholder="Enter your username">
-          <small>Used only for initial authentication - not stored permanently</small>
-        </div>
-
-        <div class="setting-group">
-          <label for="password">Password:</label>
-          <input type="password" id="password" placeholder="Enter password (not stored)">
-          <small>Used only for initial authentication - not stored permanently</small>
-        </div>
-
-      </section>
-
-
-
-      <!-- Status Section -->
-      <section class="settings-section">
-        <h2>Connection Status</h2>
-        <div class="status-grid">
-          <div class="status-item">
-            <div class="status-header">
-              <span class="status-label">Authentication</span>
-              <div class="status-indicator" id="auth-indicator"></div>
-            </div>
-            <div class="status-details">
-              <span id="auth-status">Checking...</span>
-              <div id="token-info" style="display: none;">
-                <small>Token expires: <span id="token-expiry">-</span></small>
-              </div>
-            </div>
-          </div>
-
-          <div class="status-item">
-            <div class="status-header">
-              <span class="status-label">Proxy Configuration</span>
-              <div class="status-indicator" id="proxy-indicator"></div>
-            </div>
-            <div class="status-details">
-              <span id="proxy-status">Checking...</span>
-              <small id="proxy-details">-</small>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Actions Section -->
-      <section class="settings-section">
-        <h2>Actions</h2>
-        <div class="action-buttons">
-          <button class="btn btn-primary" id="save-btn">Save Settings</button>
-          <button class="btn btn-secondary" id="test-connection-btn">Test Connection</button>
-          <button class="btn btn-warning" id="disconnect-proxy-btn">Disconnect Proxy</button>
-          <button class="btn btn-danger" id="clear-data-btn">Logout</button>
-        </div>
-      </section>
-
-    </div>
-
-    <!-- Loading Overlay -->
-    <div class="loading-overlay" id="loading-overlay" style="display: none;">
-      <div class="loading-spinner"></div>
-      <span class="loading-text">Working...</span>
-    </div>
-
-    <!-- Messages -->
-    <div class="message" id="message-container" style="display: none;">
-      <div class="message-content">
-        <span id="message-text"></span>
-        <button class="message-close" id="message-close">×</button>
+    <!-- Signed in: account -->
+    <section class="card account-card" id="signed-in" hidden>
+      <div class="avatar" id="user-initial" aria-hidden="true"></div>
+      <div class="account-text">
+        <span class="account-name" id="username"></span>
+        <span class="small muted" id="session-info">Signed in · session renews automatically</span>
       </div>
-    </div>
+      <button class="btn btn-outline" id="logout-btn">Sign out</button>
+    </section>
 
-    <!-- Footer -->
-    <footer class="footer">
-      <p>Lhamacorp Proxy Client v1.0.1</p>
-      <p>
-        <a href="#" id="help-link">Help & Documentation</a> |
-        <a href="#" id="privacy-link">Privacy Policy</a>
-      </p>
+    <!-- Reset -->
+    <section class="card danger-card" id="reset-card" hidden>
+      <div class="danger-text">
+        <span class="danger-title">Reset extension</span>
+        <span class="small muted">Signs you out, disconnects the proxy and clears all saved settings.</span>
+      </div>
+      <button class="btn btn-danger" id="reset-btn">Reset</button>
+    </section>
+
+    <footer class="page-footer">
+      <span>v<span id="extension-version"></span></span>
+      <a href="#" id="help-link">Help</a>
+      <a href="#" id="privacy-link">Privacy</a>
     </footer>
+  </div>
+
+  <div class="toast" id="message-container" role="status" hidden>
+    <span id="message-text"></span>
+    <button class="icon-btn" id="message-close" aria-label="Dismiss">
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
   </div>
 
   <script src="../utils/theme.js"></script>

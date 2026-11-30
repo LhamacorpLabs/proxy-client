@@ -1,0 +1,290 @@
+/* Shared tokens and components for the popup and settings page */
+:root {
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --field: #f5f6f8;
+  --border: #e3e5ea;
+  --text: #15171c;
+  --muted: #5b6170;
+  --chip: #eef0f3;
+  --accent: #4a5bd6;
+  --accent-hover: #3d4cc2;
+  --accent-soft: #eceffe;
+  --accent-text: #3d4cc2;
+  --danger: #b4232f;
+  --danger-border: #f1c4c7;
+  --danger-soft: #fdecee;
+  --ok: #137a43;
+  --ok-soft: #e3f5ea;
+  --ok-ring: #b7e4c8;
+  --off: #c9ccd3;
+  --focus: rgba(74, 91, 214, 0.35);
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg: #121316;
+  --surface: #1b1d22;
+  --field: #22252b;
+  --border: #2c2f37;
+  --text: #eceef2;
+  --muted: #a3a8b4;
+  --chip: #272a31;
+  --accent: #5568e0;
+  --accent-hover: #6475ea;
+  --accent-soft: rgba(124, 140, 240, 0.14);
+  --accent-text: #a5b0ff;
+  --danger: #ff8a8f;
+  --danger-border: rgba(255, 138, 143, 0.35);
+  --danger-soft: rgba(255, 138, 143, 0.1);
+  --ok: #4fd18b;
+  --ok-soft: rgba(79, 209, 139, 0.14);
+  --ok-ring: rgba(79, 209, 139, 0.35);
+  --off: #3a3e47;
+  --focus: rgba(165, 176, 255, 0.45);
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+h1, h2, p {
+  margin: 0;
+}
+
+a {
+  color: var(--accent-text);
+}
+
+button, select {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+/* Brand */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-name {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  background: transparent;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  height: 48px;
+  padding: 0 24px;
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.btn-outline {
+  border-color: var(--border);
+}
+
+.btn-outline:hover:not(:disabled) {
+  background: var(--field);
+}
+
+.btn-danger {
+  border-color: var(--danger-border);
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: var(--danger-soft);
+}
+
+.btn-link {
+  height: 40px;
+  padding: 0 14px;
+  color: var(--accent-text);
+}
+
+.btn-link:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+
+.btn-block {
+  width: 100%;
+}
+
+.icon-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.icon-btn:hover {
+  background: var(--field);
+  color: var(--text);
+}
+
+/* Icon tile and avatar */
+.icon-tile {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.avatar {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+/* Form fields */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.field-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.select-wrap {
+  position: relative;
+}
+
+.select {
+  width: 100%;
+  height: 48px;
+  padding: 0 44px 0 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--field);
+  font-size: 15px;
+  appearance: none;
+  -moz-appearance: none;
+  cursor: pointer;
+}
+
+.select:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.select-chevron {
+  position: absolute;
+  right: 14px;
+  top: 15px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  max-width: 480px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 8px 10px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  font-size: 13px;
+  z-index: 10;
+}
+
+.toast span {
+  flex: 1;
+}
+
+.toast.error {
+  border-color: var(--danger-border);
+  color: var(--danger);
+}
+
+.toast.success {
+  color: var(--ok);
+}
+
+.toast .icon-btn {
+  width: 32px;
+  height: 32px;
+}

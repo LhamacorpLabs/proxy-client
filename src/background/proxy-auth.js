@@ -61,17 +61,17 @@ async function updateStatusIcon() {
     const isConnected = proxyEnabled && isAuthenticated;
 
     let dotColor = null;
-    let title = 'Lhamacorp Proxy Client';
+    let title;
 
     if (isConnected) {
       dotColor = '#27ae60';
-      title = 'Lhamacorp Proxy Client - Connected';
-    } else if (isAuthenticated && !proxyEnabled) {
+      const country = formatCountry(currentSettings && currentSettings.proxyCountry);
+      title = country ? `Lhamacorp Proxy - Connected: ${country}` : 'Lhamacorp Proxy - Connected';
+    } else if (isAuthenticated) {
       dotColor = '#f39c12';
-      title = 'Lhamacorp Proxy Client - Disconnected';
+      title = 'Lhamacorp Proxy - Not connected';
     } else {
-      dotColor = null;
-      title = 'Lhamacorp Proxy Client - Not Configured';
+      title = 'Lhamacorp Proxy - Not signed in';
     }
 
     const iconData = await generateIconWithDot(dotColor);
@@ -81,29 +81,70 @@ async function updateStatusIcon() {
   } catch (error) {
     console.error('ProxyAuth: Failed to update status icon:', error);
     browser.browserAction.setIcon({ path: '/icons/icon-48.png' });
-    browser.browserAction.setTitle({ title: 'Lhamacorp Proxy Client' });
+    browser.browserAction.setTitle({ title: 'Lhamacorp Proxy' });
   }
+}
+
+// "UNITED_STATES" -> "United States"
+function formatCountry(country) {
+  if (!country) return '';
+  return country
+    .toLowerCase()
+    .split('_')
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+}
+
+// How often to check whether the session needs renewing
+const SESSION_CHECK_MS = 15 * 60 * 1000;
+
+async function keepSessionFresh() {
+  try {
+    await authService.getToken();
+    await updateStatusIcon();
+  } catch (error) {
+    console.error('ProxyAuth: Session check failed:', error);
+  }
+}
+
+// The session could not be renewed: stop proxying and ask the user to sign in again
+async function handleSessionLost() {
+  const wasConnected = proxyEnabled;
+  cachedUsername = null;
+
+  await browser.storage.local.set({ autoConnect: false });
+  if (currentSettings) currentSettings.autoConnect = false;
+  await clearProxy();
+
+  browser.notifications.create({
+    type: 'basic',
+    iconUrl: 'icons/icon-48.png',
+    title: 'Lhamacorp Proxy - Signed out',
+    message: wasConnected
+      ? 'Your session expired, so the proxy was turned off. Sign in again to reconnect.'
+      : 'Your session expired. Sign in again to use the proxy.'
+  });
 }
 
 async function initialize() {
   if (isInitialized) return;
 
   try {
-    if (typeof authService !== 'undefined') {
-      await authService.init();
-    }
+    await authService.init();
+    authService.onSessionLost = handleSessionLost;
 
     currentSettings = await getSettings();
-    proxyEnabled = currentSettings.autoConnect;
+    proxyEnabled = currentSettings.autoConnect && authService.hasSession();
 
     updateCachedUsername();
 
     setupProxyRequestHandler();
     browser.storage.onChanged.addListener(handleSettingsChange);
-    setupContextMenu();
-    await updateStatusIcon();
 
     isInitialized = true;
+
+    await keepSessionFresh();
+    setInterval(keepSessionFresh, SESSION_CHECK_MS);
   } catch (error) {
     console.error('ProxyAuth: Initialization failed:', error);
   }
@@ -111,9 +152,9 @@ async function initialize() {
 
 async function getSettings() {
   const defaults = {
-    authServerUrl: 'https://example.com',
     proxyHost: 'localhost',
     proxyPort: 1080,
+    proxyCountry: null,
     autoConnect: false
   };
 
@@ -123,7 +164,7 @@ async function getSettings() {
 
 function updateCachedUsername() {
   try {
-    const token = authService.tokenCache;
+    const token = authService.token;
     if (token) {
       const payload = authService.parseJWT(token);
       if (payload && payload.sub) {
@@ -152,15 +193,33 @@ async function handleProxyRequest(requestInfo) {
     if (url.hostname === 'localhost' || url.hostname === '127.0.0.1') {
       return { type: 'direct' };
     }
-  } catch (e) {}
-
-  let token;
-  try {
-    token = await authService.getToken();
-    if (!token) {
+    // The auth API renews the session that proxied requests need, so it
+    // must never wait on the proxy itself.
+    if (url.origin === AUTH_API_URL) {
       return { type: 'direct' };
     }
-  } catch (error) {
+  } catch (e) {}
+
+  let token = null;
+  try {
+    token = await authService.getToken();
+  } catch (error) {}
+
+  if (!token) {
+    if (proxyEnabled && authService.hasSession()) {
+      // Signed in but the session can't be renewed right now (e.g. auth API
+      // unreachable). Fail closed instead of leaking traffic: the proxy
+      // rejects a request without a token.
+      return {
+        type: 'socks',
+        host: currentSettings.proxyHost,
+        port: parseInt(currentSettings.proxyPort),
+        username: cachedUsername || 'user',
+        password: '',
+        proxyDNS: true
+      };
+    }
+    // Signed out: handleSessionLost() has turned the proxy off
     return { type: 'direct' };
   }
 
@@ -177,6 +236,9 @@ async function handleProxyRequest(requestInfo) {
 async function configureProxy() {
   if (!currentSettings.proxyHost || !currentSettings.proxyPort) {
     console.error('ProxyAuth: Invalid proxy configuration');
+    return;
+  }
+  if (!authService.hasSession()) {
     return;
   }
 
@@ -231,46 +293,30 @@ async function handleSettingsChange(changes, area) {
   }
 }
 
-function setupContextMenu() {
-  try {
-    browser.contextMenus.create({
-      id: 'proxy-toggle',
-      title: 'Toggle Proxy Connection',
-      contexts: ['browser_action']
-    });
+browser.runtime.onMessage.addListener(async (message) => {
+  switch (message.action) {
+    case 'getStatus':
+      // Renews the session first if it is about to expire
+      await authService.getToken();
+      const status = authService.getStatus();
+      status.proxyConfigured = proxyEnabled;
+      status.username = status.isAuthenticated ? cachedUsername : null;
+      status.proxyHost = currentSettings.proxyHost;
+      status.proxyPort = currentSettings.proxyPort;
+      status.proxyCountry = currentSettings.proxyCountry;
+      return Promise.resolve(status);
 
-    browser.contextMenus.onClicked.addListener(async (info) => {
-      if (info.menuItemId === 'proxy-toggle') {
-        const newAutoConnect = !currentSettings.autoConnect;
-
-        await browser.storage.local.set({ autoConnect: newAutoConnect });
+    case 'login':
+      try {
+        await authService.loginWithAuthUI(message.register ? 'register' : 'login');
+        updateCachedUsername();
         await updateStatusIcon();
-
         browser.notifications.create({
           type: 'basic',
           iconUrl: 'icons/icon-48.png',
           title: 'Lhamacorp Proxy Client',
-          message: `Proxy ${newAutoConnect ? 'enabled' : 'disabled'}`
+          message: `Signed in as ${cachedUsername}`
         });
-      }
-    });
-  } catch (error) {
-    console.error('ProxyAuth: Context menu setup failed:', error);
-  }
-}
-
-browser.runtime.onMessage.addListener(async (message) => {
-  switch (message.action) {
-    case 'getStatus':
-      const status = authService.getStatus();
-      status.proxyConfigured = proxyEnabled;
-      return Promise.resolve(status);
-
-    case 'authenticate':
-      try {
-        await authService.authenticate(message.username, message.password, message.authServerUrl);
-        updateCachedUsername();
-        await updateStatusIcon();
         return Promise.resolve({ success: true });
       } catch (error) {
         await updateStatusIcon();
@@ -281,6 +327,9 @@ browser.runtime.onMessage.addListener(async (message) => {
       try {
         await authService.logout();
         cachedUsername = null;
+        await browser.storage.local.set({ autoConnect: false });
+        currentSettings.autoConnect = false;
+        await clearProxy();
         await updateStatusIcon();
         return Promise.resolve({ success: true });
       } catch (error) {
@@ -288,20 +337,22 @@ browser.runtime.onMessage.addListener(async (message) => {
         return Promise.resolve({ success: false, error: error.message });
       }
 
-    case 'toggleProxy':
+    case 'setProxy':
       try {
+        const enabled = !!message.enabled;
+        if (enabled && !authService.hasSession()) {
+          throw new Error('Sign in first');
+        }
+        await browser.storage.local.set({ autoConnect: enabled });
         currentSettings = await getSettings();
-        const newAutoConnect = !currentSettings.autoConnect;
-        await browser.storage.local.set({ autoConnect: newAutoConnect });
-        currentSettings.autoConnect = newAutoConnect;
 
-        if (newAutoConnect) {
+        if (enabled) {
           await configureProxy();
         } else {
           await clearProxy();
         }
 
-        return Promise.resolve({ success: true, enabled: newAutoConnect });
+        return Promise.resolve({ success: proxyEnabled === enabled, enabled: proxyEnabled });
       } catch (error) {
         return Promise.resolve({ success: false, error: error.message });
       }
@@ -318,50 +369,12 @@ browser.runtime.onMessage.addListener(async (message) => {
       try {
         await browser.storage.local.set({
           proxyHost: message.host,
-          proxyPort: message.port
+          proxyPort: message.port,
+          proxyCountry: message.country || null
         });
         currentSettings = await getSettings();
         return Promise.resolve({ success: true });
       } catch (error) {
-        return Promise.resolve({ success: false, error: error.message });
-      }
-
-    case 'testConnection':
-      try {
-        if (!currentSettings.proxyHost || !currentSettings.proxyPort) {
-          throw new Error('Proxy host and port must be configured');
-        }
-
-        const token = await authService.getToken();
-        if (!token) {
-          throw new Error('No valid authentication token available');
-        }
-
-        const msg = proxyEnabled
-          ? `Proxy is configured and ready: ${currentSettings.proxyHost}:${currentSettings.proxyPort}`
-          : `Proxy is ready but not enabled: ${currentSettings.proxyHost}:${currentSettings.proxyPort}`;
-
-        return Promise.resolve({ success: true, message: msg });
-      } catch (error) {
-        return Promise.resolve({ success: false, error: error.message });
-      }
-
-    case 'disconnectProxy':
-      try {
-        await clearProxy();
-        await browser.storage.local.set({ autoConnect: false });
-        await updateStatusIcon();
-
-        browser.notifications.create({
-          type: 'basic',
-          iconUrl: 'icons/icon-48.png',
-          title: 'Lhamacorp Proxy Client',
-          message: 'Proxy disconnected successfully'
-        });
-
-        return Promise.resolve({ success: true, message: 'Proxy disconnected and SOCKS configuration cleared' });
-      } catch (error) {
-        console.error('ProxyAuth: Disconnect proxy error:', error);
         return Promise.resolve({ success: false, error: error.message });
       }
 
