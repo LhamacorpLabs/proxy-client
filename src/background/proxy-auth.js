@@ -135,6 +135,7 @@ async function initialize() {
 
     currentSettings = await getSettings();
     proxyEnabled = currentSettings.autoConnect && authService.hasSession();
+    await applyWebRTCPolicy();
 
     updateCachedUsername();
 
@@ -233,6 +234,26 @@ async function handleProxyRequest(requestInfo) {
   };
 }
 
+// WebRTC sends UDP straight to peers and STUN servers, outside the proxy, which
+// lets any website learn the user's real IP. While connected, only allow WebRTC
+// traffic that can go through the proxy; restore the browser default otherwise.
+async function applyWebRTCPolicy() {
+  const policy = browser.privacy && browser.privacy.network && browser.privacy.network.webRTCIPHandlingPolicy;
+  if (!policy) return;
+  try {
+    if (proxyEnabled) {
+      const ok = await policy.set({ value: 'disable_non_proxied_udp' });
+      if (ok === false) {
+        console.warn('ProxyAuth: Another extension controls WebRTC IP handling; WebRTC may reveal your IP');
+      }
+    } else {
+      await policy.clear({});
+    }
+  } catch (error) {
+    console.error('ProxyAuth: Failed to update WebRTC IP handling:', error);
+  }
+}
+
 async function configureProxy() {
   if (!currentSettings.proxyHost || !currentSettings.proxyPort) {
     console.error('ProxyAuth: Invalid proxy configuration');
@@ -243,11 +264,13 @@ async function configureProxy() {
   }
 
   proxyEnabled = true;
+  await applyWebRTCPolicy();
   await updateStatusIcon();
 }
 
 async function clearProxy() {
   proxyEnabled = false;
+  await applyWebRTCPolicy();
   await updateStatusIcon();
 }
 
