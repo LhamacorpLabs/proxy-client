@@ -111,7 +111,7 @@ async function initialize() {
 
 async function getSettings() {
   const defaults = {
-    authServerUrl: 'https://example.com',
+    authServerUrl: 'https://auth.lhamacorp.com',
     proxyHost: 'localhost',
     proxyPort: 1080,
     autoConnect: false
@@ -266,11 +266,17 @@ browser.runtime.onMessage.addListener(async (message) => {
       status.proxyConfigured = proxyEnabled;
       return Promise.resolve(status);
 
-    case 'authenticate':
+    case 'login':
       try {
-        await authService.authenticate(message.username, message.password, message.authServerUrl);
+        await authService.loginWithAuthUI();
         updateCachedUsername();
         await updateStatusIcon();
+        browser.notifications.create({
+          type: 'basic',
+          iconUrl: 'icons/icon-48.png',
+          title: 'Lhamacorp Proxy Client',
+          message: `Signed in as ${cachedUsername}`
+        });
         return Promise.resolve({ success: true });
       } catch (error) {
         await updateStatusIcon();

@@ -1,3 +1,6 @@
+// Shared login page (LhamacorpLabs auth-ui)
+const AUTH_UI_URL = 'https://login.lhamacorp.com';
+
 class AuthService {
   constructor() {
     this.tokenCache = null;
@@ -35,7 +38,7 @@ class AuthService {
 
   async getSettings() {
     const defaults = {
-      authServerUrl: 'https://example.com',
+      authServerUrl: 'https://auth.lhamacorp.com',
       proxyHost: 'localhost',
       proxyPort: 1080,
       autoConnect: false
@@ -116,60 +119,55 @@ class AuthService {
       throw new Error('No token received from refresh endpoint');
     }
 
-    let expiryTime;
-    if (data.expirationDate) {
-      expiryTime = new Date(data.expirationDate);
-    } else {
-      const tokenPayload = this.parseJWT(data.token);
-      expiryTime = new Date(tokenPayload.exp * 1000);
-    }
-
-    this.tokenCache = data.token;
-    this.tokenExpiry = expiryTime;
-
-    await browser.storage.local.set({
-      authToken: data.token,
-      tokenExpiry: expiryTime.toISOString()
-    });
+    await this.storeToken(data.token, data.expirationDate);
 
     console.log('AuthService: Token refreshed successfully');
     return data.token;
   }
 
-  async authenticate(username, password, authServerUrl) {
-    const response = await fetch(`${authServerUrl}/api/authenticate`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, password })
+  /**
+   * Sign in through the shared login page (auth-ui). Firefox opens it in a
+   * popup window and, once auth-ui redirects back to this extension's
+   * redirect URL, hands us the URL whose fragment carries the session:
+   * #token=<jwt>&username=<name>&expires=<iso-date>&roles=<a,b>
+   */
+  async loginWithAuthUI() {
+    const redirectUrl = browser.identity.getRedirectURL();
+    const loginUrl = `${AUTH_UI_URL}/login?redirect=${encodeURIComponent(redirectUrl)}`;
+
+    const responseUrl = await browser.identity.launchWebAuthFlow({
+      url: loginUrl,
+      interactive: true
     });
 
-    if (!response.ok) {
-      throw new Error(`Authentication failed: ${response.status} ${response.statusText}`);
+    const params = new URLSearchParams(new URL(responseUrl).hash.slice(1));
+    const token = params.get('token');
+
+    if (!token) {
+      throw new Error('No token received from login page');
     }
 
-    const data = await response.json();
+    await this.storeToken(token, params.get('expires'));
+    return token;
+  }
 
-    if (!data.token) {
-      throw new Error('No token received from server');
-    }
-
-    let expiryTime;
-    if (data.expirationDate) {
-      expiryTime = new Date(data.expirationDate);
-    } else {
-      const tokenPayload = this.parseJWT(data.token);
+  async storeToken(token, expirationDate) {
+    let expiryTime = expirationDate ? new Date(expirationDate) : null;
+    if (!expiryTime || isNaN(expiryTime.getTime())) {
+      const tokenPayload = this.parseJWT(token);
+      if (!tokenPayload || !tokenPayload.exp) {
+        throw new Error('Could not determine token expiry');
+      }
       expiryTime = new Date(tokenPayload.exp * 1000);
     }
 
-    this.tokenCache = data.token;
+    this.tokenCache = token;
     this.tokenExpiry = expiryTime;
 
     await browser.storage.local.set({
-      authToken: data.token,
+      authToken: token,
       tokenExpiry: expiryTime.toISOString()
     });
-
-    return data.token;
   }
 
   parseJWT(token) {

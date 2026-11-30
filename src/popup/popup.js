@@ -30,6 +30,7 @@ function setupEventListeners() {
     loadAvailableServers();
   });
   document.getElementById('disconnect-btn').addEventListener('click', handleDisconnect);
+  document.getElementById('login-btn').addEventListener('click', handleLogin);
   document.getElementById('open-options-btn').addEventListener('click', handleOpenOptions);
   document.getElementById('message-close').addEventListener('click', hideMessage);
   document.getElementById('logo').addEventListener('click', refreshStatus);
@@ -103,6 +104,8 @@ function updateStatusDisplay() {
   }
 
   const serverSection = document.getElementById('server-section');
+  const loginSection = document.getElementById('login-section');
+  if (loginSection) loginSection.style.display = currentStatus.isAuthenticated ? 'none' : 'block';
 
   if (currentStatus.isAuthenticated) {
     if (serverSection) serverSection.style.display = 'block';
@@ -362,6 +365,13 @@ async function handleDisconnect() {
   } finally {
     showLoading(false);
   }
+}
+
+function handleLogin() {
+  // The background script runs the login flow; the popup closes as soon as
+  // the login window takes focus, and a notification confirms the result.
+  browser.runtime.sendMessage({ action: 'login' });
+  window.close();
 }
 
 function handleOpenOptions() {

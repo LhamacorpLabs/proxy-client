@@ -6,6 +6,7 @@
 
   "browser_specific_settings": {
     "gecko": {
+      "id": "{17445656-5dea-46e7-9a52-d0d4e8e3a646}",
       "strict_min_version": "91.1.0",
       "data_collection_permissions": {
         "required": ["authenticationInfo"],
@@ -17,6 +18,7 @@
   "permissions": [
     "proxy",
     "storage",
+    "identity",
     "contextMenus",
     "notifications",
     "https://proxy-manager.lhamacorp.com/*",

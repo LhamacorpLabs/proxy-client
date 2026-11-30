@@ -26,21 +26,14 @@
       <section class="settings-section">
         <h2>Authentication Settings</h2>
         <div class="setting-group">
-          <label for="auth-server-url">Authentication Server URL:</label>
-          <input type="url" id="auth-server-url" placeholder="http://localhost:8080/auth">
-          <small>The URL of your authentication server endpoint</small>
+          <button class="btn btn-primary" id="login-btn">Sign in</button>
+          <small>Opens the Lhamacorp login page (login.lhamacorp.com). Your password is never seen or stored by this extension.</small>
         </div>
 
         <div class="setting-group">
-          <label for="username">Username:</label>
-          <input type="text" id="username" placeholder="Enter your username">
-          <small>Used only for initial authentication - not stored permanently</small>
-        </div>
-
-        <div class="setting-group">
-          <label for="password">Password:</label>
-          <input type="password" id="password" placeholder="Enter password (not stored)">
-          <small>Used only for initial authentication - not stored permanently</small>
+          <label for="auth-server-url">Authentication API URL:</label>
+          <input type="url" id="auth-server-url" placeholder="https://auth.lhamacorp.com">
+          <small>Used to refresh your session before it expires</small>
         </div>
 
       </section>

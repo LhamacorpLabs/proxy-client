@@ -1,6 +1,6 @@
-async function sendMessage(message) {
+async function sendMessage(message, timeoutMs = 30000) {
   const timeout = new Promise((_, reject) =>
-    setTimeout(() => reject(new Error('Request timeout - no response from background script')), 30000)
+    setTimeout(() => reject(new Error('Request timeout - no response from background script')), timeoutMs)
   );
   return Promise.race([browser.runtime.sendMessage(message), timeout]);
 }

@@ -43,13 +43,14 @@ The extension will be available through the Firefox Add-ons store once published
 
 ### Required Settings
 
-1. **Authentication Server URL**: The endpoint for JWT authentication
-   - Default: `https://auth.lhamacorp.com`
-   - Format: `https://your-auth-server.com`
+1. **Sign in**: Click **Sign in** in the popup or settings page. This opens
+   the shared Lhamacorp login page (`https://login.lhamacorp.com`, the
+   [auth-ui](https://github.com/dbohry/auth-ui) app) in a popup window via
+   `browser.identity.launchWebAuthFlow`. After you sign in there, the JWT is
+   handed back to the extension; your password never passes through it.
 
-2. **Credentials**:
-   - Username: Your authentication username
-   - Password: Your authentication password
+2. **Authentication API URL**: Used to refresh the token before it expires
+   - Default: `https://auth.lhamacorp.com`
 
 3. **Proxy Configuration**:
    - Proxy Host: SOCKS5 server hostname (default: `localhost`)
@@ -62,7 +63,8 @@ The extension will be available through the Firefox Add-ons store once published
 
 ### Server Communication
 
-- **Auth Endpoint**: `POST /api/authenticate` - Username/password authentication
+- **Login Page**: `https://login.lhamacorp.com/login?redirect=<browser.identity.getRedirectURL()>` - returns `#token=...&username=...&expires=...` to the extension. The redirect host (`<sha1 of the gecko id>.extensions.allizom.org`) must be on auth-ui's allowlist, so the gecko ID in `manifest.json` must not change.
+- **Refresh Endpoint**: `POST /api/refresh` - Renews the JWT before it expires
 - **Server List**: `GET /api/servers` - Fetch available proxy servers (authenticated)
 - **Token Format**: Standard JWT with expiration claims
 

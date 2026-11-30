@@ -9,7 +9,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 function setupEventListeners() {
-  const formElements = ['auth-server-url', 'username', 'password'];
+  const formElements = ['auth-server-url'];
 
   formElements.forEach(id => {
     const element = document.getElementById(id);
@@ -19,6 +19,7 @@ function setupEventListeners() {
     }
   });
 
+  document.getElementById('login-btn').addEventListener('click', handleLogin);
   document.getElementById('save-btn').addEventListener('click', handleSave);
   document.getElementById('test-connection-btn').addEventListener('click', handleTestConnection);
   document.getElementById('disconnect-proxy-btn').addEventListener('click', handleDisconnectProxy);
@@ -38,7 +39,7 @@ function setupEventListeners() {
 
 async function loadSettings() {
   try {
-    const defaults = { authServerUrl: 'https://example.com' };
+    const defaults = { authServerUrl: 'https://auth.lhamacorp.com' };
     const result = await browser.storage.local.get(Object.keys(defaults));
     currentSettings = { ...defaults, ...result };
     populateForm(currentSettings);
@@ -51,23 +52,31 @@ async function loadSettings() {
 function populateForm(settings) {
   const urlField = document.getElementById('auth-server-url');
   if (urlField) urlField.value = settings.authServerUrl || '';
-
-  const usernameField = document.getElementById('username');
-  const passwordField = document.getElementById('password');
-  if (usernameField) usernameField.value = '';
-  if (passwordField) passwordField.value = '';
 }
 
 function getFormValues() {
   const authServerUrl = document.getElementById('auth-server-url').value.trim();
-  const username = document.getElementById('username').value.trim();
-  const password = document.getElementById('password').value;
+  return { authServerUrl };
+}
 
-  return {
-    all: { authServerUrl, username, password },
-    credentials: { username, password },
-    settings: { authServerUrl }
-  };
+async function handleLogin() {
+  showLoading(true);
+
+  try {
+    // Allow time for the user to type their credentials in the login window
+    const result = await sendMessage({ action: 'login' }, 10 * 60 * 1000);
+
+    if (result.success) {
+      showMessage('Signed in successfully!', 'success');
+    } else {
+      showMessage(`Sign in failed: ${result.error}`, 'error');
+    }
+  } catch (error) {
+    showMessage('Sign in failed', 'error');
+  } finally {
+    showLoading(false);
+    await refreshStatus();
+  }
 }
 
 function markUnsaved() {
@@ -88,10 +97,9 @@ async function handleSave() {
   showLoading(true);
 
   try {
-    const formData = getFormValues();
-    const { settings, credentials, all } = formData;
+    const settings = getFormValues();
 
-    const validation = validateSettings(all);
+    const validation = validateSettings(settings);
     if (!validation.valid) {
       showMessage(`Invalid settings: ${validation.error}`, 'error');
       return;
@@ -102,37 +110,6 @@ async function handleSave() {
 
     markSaved();
     showMessage('Settings saved successfully!', 'success');
-
-    const hasCredentials = credentials.username &&
-                          credentials.password &&
-                          settings.authServerUrl &&
-                          !settings.authServerUrl.includes('example.com');
-
-    if (hasCredentials) {
-      showMessage('Settings saved! Auto-authenticating...', 'info');
-
-      try {
-        const result = await sendMessage({
-          action: 'authenticate',
-          username: credentials.username,
-          password: credentials.password,
-          authServerUrl: settings.authServerUrl
-        });
-
-        if (result.success) {
-          showMessage('Settings saved and authenticated successfully! Credentials cleared for security.', 'success');
-          document.getElementById('username').value = '';
-          document.getElementById('password').value = '';
-        } else {
-          showMessage(`Settings saved, but authentication failed: ${result.error}`, 'warning');
-        }
-      } catch (authError) {
-        const errorMessage = authError.message && authError.message.includes('timeout')
-          ? 'Settings saved, but authentication timed out - check your server URL and try again'
-          : 'Settings saved, but authentication failed';
-        showMessage(errorMessage, 'warning');
-      }
-    }
 
     setTimeout(refreshStatus, 500);
   } catch (error) {
@@ -176,7 +153,7 @@ async function handleTestConnection() {
 }
 
 async function handleClearData() {
-  if (!confirm('This will log you out, disconnect any proxy connection, and clear all extension data including saved passwords and settings. Are you sure?')) {
+  if (!confirm('This will log you out, disconnect any proxy connection, and clear all extension data including settings. Are you sure?')) {
     return;
   }
 
